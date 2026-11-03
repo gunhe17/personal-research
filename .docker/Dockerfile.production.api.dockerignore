@@ -1,4 +1,6 @@
-personal-research/api/database
-personal-research/api/data
-.env
-.claude
+*
+!pyproject.toml
+!personal_research/api
+personal_research/api/data
+personal_research/api/test
+**/__pycache__

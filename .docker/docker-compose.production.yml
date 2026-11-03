@@ -1,63 +1,97 @@
 name: personal-research-production
 
+x-environment: &environment
+  APP_ENV: production
+  PRODUCTION_API_HOST: ${PRODUCTION_API_HOST}
+  PRODUCTION_API_PORT: ${PRODUCTION_API_PORT}
+  PRODUCTION_API_CONTAINER_PORT: ${PRODUCTION_API_CONTAINER_PORT}
+  PRODUCTION_WUI_HOST: ${PRODUCTION_WUI_HOST}
+  PRODUCTION_WUI_PORT: ${PRODUCTION_WUI_PORT}
+  PRODUCTION_WORKER_REPLICAS: ${PRODUCTION_WORKER_REPLICAS}
+  PRODUCTION_WORKER_CONCURRENCY: ${PRODUCTION_WORKER_CONCURRENCY}
+  PRODUCTION_AGENT_URL: ${PRODUCTION_AGENT_URL}
+  PRODUCTION_AGENT_TOKEN: ${PRODUCTION_AGENT_TOKEN}
+  PRODUCTION_POSTGRES_USER: ${PRODUCTION_POSTGRES_USER}
+  PRODUCTION_POSTGRES_PASSWORD: ${PRODUCTION_POSTGRES_PASSWORD}
+  PRODUCTION_POSTGRES_HOST: ${PRODUCTION_POSTGRES_HOST}
+  PRODUCTION_POSTGRES_PORT: ${PRODUCTION_POSTGRES_PORT}
+  PRODUCTION_POSTGRES_CONTAINER_PORT: ${PRODUCTION_POSTGRES_CONTAINER_PORT}
+  PRODUCTION_POSTGRES_DB: ${PRODUCTION_POSTGRES_DB}
+  PRODUCTION_POSTGRES_APP_USER: ${PRODUCTION_POSTGRES_APP_USER}
+  PRODUCTION_POSTGRES_APP_PASSWORD: ${PRODUCTION_POSTGRES_APP_PASSWORD}
+  PRODUCTION_SESSION_TTL_DAYS: ${PRODUCTION_SESSION_TTL_DAYS}
+  PRODUCTION_ENCRYPTION_KEY: ${PRODUCTION_ENCRYPTION_KEY}
+  PRODUCTION_CODEX_BIN: ${PRODUCTION_CODEX_BIN}
+  PRODUCTION_CODEX_MODEL: ${PRODUCTION_CODEX_MODEL}
+  PRODUCTION_CLAUDE_CODE_OAUTH_TOKEN: ${PRODUCTION_CLAUDE_CODE_OAUTH_TOKEN}
+
+x-api: &api
+  build:
+    context: ..
+    dockerfile: .docker/Dockerfile.production.api
+  restart: unless-stopped
+  environment: *environment
+  volumes:
+    - cli:/app/personal_research/api/data/cli
+    - corpus:/app/personal_research/api/data/corpus
+    - work:/app/personal_research/api/data/work
+    - claude-config:/root/.claude
+  depends_on:
+    database:
+      condition: service_healthy
+
 services:
-  api:
-    container_name: personal-research-production-api
-    build:
-      context: ..
-      dockerfile: .docker/Dockerfile.production.api
+  database:
+    image: postgres:16-alpine
     restart: unless-stopped
-    volumes:
-      - ../personal-research/api/database:/app/personal-research/api/database
-      - corpus:/app/personal-research/api/data/corpus
-      - cli:/app/personal-research/api/data/cli
-      - work:/app/personal-research/api/data/work
-      - claude-config:/root/.claude
     environment:
-      AGENT_URL: http://agent:8770
-      API_URL: http://api:${PORT}
-    ports:
-      - "127.0.0.1:${PRODUCTION_API_PORT}:${PORT}"
-    env_file:
-      - ../.env/.env.production
-    networks:
-      - default
-      - agent
+      POSTGRES_USER: ${PRODUCTION_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${PRODUCTION_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${PRODUCTION_POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PRODUCTION_POSTGRES_USER} -d ${PRODUCTION_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *api
+    command: python -m personal_research.api.bin.server
+
+  worker:
+    <<: *api
+    command: python -m personal_research.api.bin.worker
 
   agent:
-    container_name: personal-research-production-agent
     build:
       context: ..
       dockerfile: .docker/Dockerfile.production.agent
     restart: unless-stopped
-    volumes:
-      - corpus:/app/personal-research/api/data/corpus:ro
-      - cli:/app/personal-research/api/data/cli
-      - work:/app/personal-research/api/data/work
-      - agent-claude:/root/.claude
     environment:
       HOST: 0.0.0.0
       PORT: 8770
-    networks:
-      - agent
+    volumes:
+      - cli:/app/personal_research/api/data/cli
+      - corpus:/app/personal_research/api/data/corpus:ro
+      - work:/app/personal_research/api/data/work
+      - agent-claude:/root/.claude
 
   wui:
-    container_name: personal-research-production-wui
     build:
       context: ..
       dockerfile: .docker/Dockerfile.production.wui
       args:
-        API_URL: http://api:${PORT}
+        API_URL: http://api:${PRODUCTION_API_CONTAINER_PORT}
     restart: unless-stopped
     ports:
-      - "${PRODUCTION_WUI_HOST:-0.0.0.0}:${PRODUCTION_WUI_PORT}:3000"
+      - "${PRODUCTION_WUI_HOST}:${PRODUCTION_WUI_PORT}:3000"
     depends_on:
       - api
 
-networks:
-  agent:
-
 volumes:
+  postgres_data:
   agent-claude:
   claude-config:
   cli:

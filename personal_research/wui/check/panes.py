@@ -19,7 +19,7 @@ LESSON = {
 }
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
     errors = []
@@ -31,10 +31,10 @@ with sync_playwright() as p:
     sign_in(page, BASE)
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear()")
-    spaces = page.evaluate("fetch('/api/spaces').then(r => r.json())")["items"]
+    spaces = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(b => b.data)")["items"]
     host = next(s for s in spaces if s["collected_count"] == 0)
     material = page.evaluate(
-        "([space, body]) => fetch(`/api/spaces/${space}/materials`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json())",
+        "([space, body]) => fetch(`/api/spaces/${space}/materials`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).then(b => b.data)",
         [host["id"], {"kind": "lesson", "title": "점검 수업", "content": LESSON}],
     )
     try:

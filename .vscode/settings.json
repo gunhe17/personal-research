@@ -4,15 +4,18 @@
     "**/*.pyc": true,
     "**/.DS_Store": true,
     "**/*.db-wal": true,
-    "**/*.db-shm": true
+    "**/*.db-shm": true,
+    "pyproject.toml": true
   },
   "files.watcherExclude": {
-    "**/personal-research/api/data/**": true
+    "**/personal_research/api/data/**": true
   },
   "search.exclude": {
-    "**/personal-research/api/database": true
+    "**/personal_research/api/database": true
   },
-  "python.analysis.extraPaths": ["personal-research/api"],
+  "python.analysis.extraPaths": [
+    "personal_research/api"
+  ],
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true
 }

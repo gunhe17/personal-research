@@ -35,7 +35,7 @@ def settled(page, scope="body"):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     context = browser.new_context(viewport={"width": 1280, "height": 860})
     page = context.new_page()
     errors = []
@@ -44,12 +44,12 @@ with sync_playwright() as p:
     sign_in(page, BASE)
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear(); localStorage.setItem('spaceExpanded', JSON.stringify({agents: true, spaces: true, library: true})); localStorage.setItem('sidebarOpen', 'true')")
-    spaces = page.request.get(f"{BASE}/api/spaces").json()["items"]
-    space = page.request.get(f"{BASE}/api/spaces/{spaces[0]['id']}").json() if spaces else None
+    spaces = page.request.get(f"{BASE}/api/spaces").json()["data"]["items"]
+    space = page.request.get(f"{BASE}/api/spaces/{spaces[0]['id']}").json()["data"] if spaces else None
     conversation = (space or {}).get("conversations", [{}])[0].get("id") if space and space.get("conversations") else None
     material = (space or {}).get("materials", [{}])[0].get("id") if space and space.get("materials") else None
     document = None
-    tree = page.request.get(f"{BASE}/api/tree").json()["tree"]
+    tree = page.request.get(f"{BASE}/api/tree").json()["data"]["tree"]
     stack = list(tree)
     while stack and not document:
         node = stack.pop(0)

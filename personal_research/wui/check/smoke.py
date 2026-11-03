@@ -9,7 +9,7 @@ BASE = os.environ.get("WUI_URL", "http://localhost:3000")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     page.screenshot(path=f"{OUT}/sidebar.png")
 
-    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(d => (d.items.find(s => s.collected_count > 0) || d.items[0]).id)")
+    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(b => b.data).then(d => (d.items.find(s => s.collected_count > 0) || d.items[0]).id)")
     page.goto(f"{BASE}/collected?space={space}")
     page.wait_for_selector("text=conversation")
     page.wait_for_timeout(2500)

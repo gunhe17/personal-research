@@ -12,7 +12,7 @@ def groups(page):
     return page.evaluate("JSON.parse(localStorage.getItem('workbench') || '{}')")
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
     page = ctx.new_page()
     errors = []
@@ -22,8 +22,8 @@ with sync_playwright() as p:
     sign_in(page, BASE)
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear()")
-    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(d => d.items.find(s => s.collected_count > 0).id)")
-    doc = page.evaluate(f"fetch('/api/spaces/{space}').then(r => r.json()).then(d => d.collected[0].id)")
+    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(b => b.data).then(d => d.items.find(s => s.collected_count > 0).id)")
+    doc = page.evaluate(f"fetch('/api/spaces/{space}').then(r => r.json()).then(b => b.data).then(d => d.collected[0].id)")
     page.goto(f"{BASE}/collected?space={space}&doc={doc}")
     page.wait_for_selector(".prose-doc")
     page.wait_for_timeout(1500)

@@ -21,4 +21,4 @@ ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
 
 WORKDIR /app
 
-CMD ["python", "personal-research/agent/bin/server.py"]
+CMD ["python", "personal_research/agent/bin/server.py"]

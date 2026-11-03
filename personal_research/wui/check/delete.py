@@ -11,13 +11,13 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 TITLE = f"delete check {int(time.time())}"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(15000)
     sign_in(page, BASE)
-    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers={"Origin": BASE}).json()["id"]
+    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers={"Origin": BASE}).json()["data"]["id"]
     page.request.put(f"{BASE}/api/agent/conversations/{created}", data={"title": TITLE}, headers={"Origin": BASE})
     page.goto(f"{BASE}/collected?agent={created}")
     page.wait_for_timeout(1200)
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     after = page.evaluate("JSON.parse(localStorage.getItem('workbench')).groups.length")
     print("4 removed:", nav.get_by_role("button", name=TITLE).count() == 0, "| pane closed:", after == before - 1)
     print("5 api 404:", page.request.get(f"{BASE}/api/agent/conversations/{created}").status == 404)
-    space = page.request.post(f"{BASE}/api/spaces", data={"title": TITLE, "purpose": "goal"}, headers={"Origin": BASE}).json()["id"]
+    space = page.request.post(f"{BASE}/api/spaces", data={"title": TITLE, "purpose": "goal"}, headers={"Origin": BASE}).json()["data"]["id"]
     page.goto(f"{BASE}/collected?space={space}")
     page.wait_for_timeout(1500)
     if page.locator("aside[inert]").count():

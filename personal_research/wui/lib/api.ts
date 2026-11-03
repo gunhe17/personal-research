@@ -205,8 +205,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   }
   const body = await response.json().catch(() => ({}));
   if (response.status === 401) emit("auth");
-  if (!response.ok) throw new ApiError(body.error || "요청을 처리하지 못했습니다.");
-  return body as T;
+  if (!response.ok) throw new ApiError(body.message || "요청을 처리하지 못했습니다.");
+  return body.data as T;
 }
 
 function send<T>(url: string, payload: unknown, method = "POST"): Promise<T> {

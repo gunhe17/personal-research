@@ -7,14 +7,14 @@ from account import sign_in
 BASE = os.environ.get("WUI_URL", "http://localhost:3000")
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    b = p.chromium.launch()
     page = b.new_page(viewport={"width": 1200, "height": 420})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     sign_in(page, BASE)
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear(); sessionStorage.clear()")
-    agent = page.evaluate("fetch('/api/agent/conversations').then(r => r.json()).then(async d => { for (const c of d.items) { const full = await fetch('/api/agent/conversations/' + c.id).then(r => r.json()); if (full.messages[0]?.kind === 'question' && full.messages.some(m => m.role === 'assistant')) return c; } return null; })")["id"]
+    agent = page.evaluate("fetch('/api/agent/conversations').then(r => r.json()).then(b => b.data).then(async d => { for (const c of d.items) { const full = await fetch('/api/agent/conversations/' + c.id).then(r => r.json()).then(b => b.data); if (full.messages[0]?.kind === 'question' && full.messages.some(m => m.role === 'assistant')) return c; } return null; })")["id"]
     page.goto(f"{BASE}/collected?agent={agent}")
     page.wait_for_selector("[data-answer-id]")
     page.get_by_label("Toggle sidebar").click()
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     print("1 modal + tab kept:", page.get_by_role("dialog").count() == 1, "| sidebar open:", page.locator("aside[inert]").count() == 0)
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
-    title = page.evaluate("fetch('/api/spaces').then(r => r.json())")["items"][0]["title"]
+    title = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(b => b.data)")["items"][0]["title"]
     row = page.locator("nav").first.get_by_role("button", name=title, exact=True).first
     if row.get_attribute("aria-expanded") != "true":
         row.click()

@@ -18,17 +18,17 @@ def restore_button(dialog, name):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(15000)
     sign_in(page, BASE)
     origin = {"Origin": BASE}
-    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers=origin).json()["id"]
+    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers=origin).json()["data"]["id"]
     page.request.put(f"{BASE}/api/agent/conversations/{created}", data={"title": TITLE}, headers=origin)
-    space = page.request.post(f"{BASE}/api/spaces", data={"title": SPACE}, headers=origin).json()["id"]
-    inside = page.request.post(f"{BASE}/api/space/conversations", data={"space_id": space}, headers=origin).json()["id"]
+    space = page.request.post(f"{BASE}/api/spaces", data={"title": SPACE}, headers=origin).json()["data"]["id"]
+    inside = page.request.post(f"{BASE}/api/space/conversations", data={"space_id": space}, headers=origin).json()["data"]["id"]
     page.goto(f"{BASE}/collected?agent={created}")
     page.wait_for_timeout(1200)
     if page.locator("aside[inert]").count():
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     dialog.get_by_role("button", name="Trash", exact=True).click()
     page.wait_for_timeout(800)
     print("3 listed:", dialog.get_by_text(TITLE, exact=True).count() == 1, "| space:", dialog.get_by_text(SPACE, exact=True).count() == 1)
-    print("3b admin users section:", dialog.get_by_role("heading", name="Users").count() == (len(page.request.get(f"{BASE}/api/users/deleted").json()["items"]) > 0))
+    print("3b admin users section:", dialog.get_by_role("heading", name="Users").count() == (len(page.request.get(f"{BASE}/api/users/deleted").json()["data"]["items"]) > 0))
     page.screenshot(path=f"{OUT}/trash.png")
     restore_button(dialog, TITLE).click()
     page.wait_for_timeout(1000)
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     restore_button(dialog, SPACE).click()
     page.wait_for_timeout(1000)
     detail = page.request.get(f"{BASE}/api/spaces/{space}")
-    print("5 space row gone:", dialog.get_by_text(SPACE, exact=True).count() == 0, "| space back:", detail.status == 200 and [c["id"] for c in detail.json()["conversations"]] == [inside])
+    print("5 space row gone:", dialog.get_by_text(SPACE, exact=True).count() == 0, "| space back:", detail.status == 200 and [c["id"] for c in detail.json()["data"]["conversations"]] == [inside])
     print("6 no inline error:", dialog.locator("p.text-red-600").count() == 0)
     page.get_by_label("Close").first.click()
     page.wait_for_timeout(500)

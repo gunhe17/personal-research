@@ -1,5 +1,6 @@
-personal-research/wui/node_modules
-personal-research/wui/.next
-personal-research/api
+personal_research/wui/node_modules
+personal_research/wui/.next
+personal_research/api
+personal_research/agent
 .env
 .claude

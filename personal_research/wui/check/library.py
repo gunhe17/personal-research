@@ -9,7 +9,7 @@ BASE = os.environ.get("WUI_URL", "http://localhost:3000")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.reload()
     page.get_by_label("Toggle sidebar").click()
     nav = page.locator("nav").first
-    tree = page.evaluate("fetch('/api/tree').then(r => r.json())")["tree"]
+    tree = page.evaluate("fetch('/api/tree').then(r => r.json()).then(b => b.data)")["tree"]
     print("0 kind folders:", [n["name"] for n in tree])
 
     def first(nodes, trail):

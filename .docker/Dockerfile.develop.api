@@ -1,6 +1,9 @@
 FROM python:3.13-slim
 
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTEST_ADDOPTS="-p no:cacheprovider" \
+    RUFF_NO_CACHE=true
 
 RUN \
     apt-get update && \
@@ -11,8 +14,6 @@ RUN \
     curl -fsSL "https://github.com/openai/codex/releases/latest/download/codex-$(uname -m)-unknown-linux-musl.tar.gz" | tar -xz -C /tmp && \
     mv /tmp/codex-$(uname -m)-unknown-linux-musl /usr/local/bin/codex
 
-RUN pip install --no-cache-dir cryptography
-
 RUN curl -fsSL https://claude.ai/install.sh | bash
 RUN curl -fsSL https://x.ai/cli/install.sh | bash
 ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
@@ -22,4 +23,9 @@ ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
 
 WORKDIR /app
 
-CMD ["python", "personal-research/api/bin/server.py"]
+COPY pyproject.toml ./
+
+RUN pip install --no-cache-dir ".[app,dev]" && \
+    rm -rf personal_research.egg-info build
+
+CMD ["python", "-m", "personal_research.api.bin.server"]

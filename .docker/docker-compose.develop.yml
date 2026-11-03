@@ -6,19 +6,33 @@ services:
     build:
       context: ..
       dockerfile: .docker/Dockerfile.develop.api
+    command: python -m personal_research.api.bin.server
     volumes:
       - ..:/app
       - claude-config:/root/.claude
-    environment:
-      AGENT_URL: http://agent:8770
-      API_URL: http://api:${PORT}
     ports:
-      - "127.0.0.1:${DEVELOP_API_PORT}:${PORT}"
+      - "127.0.0.1:${DEVELOP_API_PORT}:${DEVELOP_API_CONTAINER_PORT}"
+    depends_on:
+      database:
+        condition: service_healthy
     env_file:
       - ../.env/.env.develop
-    networks:
-      - default
-      - agent
+
+  worker:
+    build:
+      context: ..
+      dockerfile: .docker/Dockerfile.develop.api
+    command: python -m personal_research.api.bin.worker
+    volumes:
+      - ..:/app
+      - claude-config:/root/.claude
+    depends_on:
+      database:
+        condition: service_healthy
+    env_file:
+      - ../.env/.env.develop
+    deploy:
+      replicas: ${DEVELOP_WORKER_REPLICAS}
 
   agent:
     container_name: personal-research-develop-agent
@@ -26,16 +40,14 @@ services:
       context: ..
       dockerfile: .docker/Dockerfile.develop.agent
     volumes:
-      - ../personal-research/agent:/app/personal-research/agent:ro
-      - ../personal-research/api/data/corpus:/app/personal-research/api/data/corpus:ro
-      - ../personal-research/api/data/cli:/app/personal-research/api/data/cli
-      - ../personal-research/api/data/work:/app/personal-research/api/data/work
+      - ../personal_research/agent:/app/personal_research/agent:ro
+      - ../personal_research/api/data/corpus:/app/personal_research/api/data/corpus:ro
+      - ../personal_research/api/data/cli:/app/personal_research/api/data/cli
+      - ../personal_research/api/data/work:/app/personal_research/api/data/work
       - agent-claude:/root/.claude
     environment:
       HOST: 0.0.0.0
       PORT: 8770
-    networks:
-      - agent
 
   wui:
     container_name: personal-research-develop-wui
@@ -44,19 +56,60 @@ services:
       dockerfile: .docker/Dockerfile.develop.wui
     volumes:
       - ..:/app
-      - wui-modules:/app/personal-research/wui/node_modules
-      - wui-next:/app/personal-research/wui/.next
+      - wui-modules:/app/personal_research/wui/node_modules
+      - wui-next:/app/personal_research/wui/.next
     environment:
-      API_URL: http://api:${PORT}
+      API_URL: http://api:${DEVELOP_API_CONTAINER_PORT}
     ports:
-      - "${DEVELOP_WUI_HOST:-0.0.0.0}:${DEVELOP_WUI_PORT}:3000"
+      - "${DEVELOP_WUI_HOST}:${DEVELOP_WUI_PORT}:3000"
     depends_on:
       - api
 
-networks:
-  agent:
+  check:
+    profiles: ["check"]
+    build:
+      context: .
+      dockerfile: Dockerfile.develop.check
+    ipc: host
+    volumes:
+      - ../personal_research/wui:/app/personal_research/wui:ro
+    environment:
+      WUI_URL: http://wui:3000
+      WUI_EMAIL: ${WUI_EMAIL:-}
+      WUI_PASSWORD: ${WUI_PASSWORD:-}
+
+  database:
+    container_name: personal-research-develop-database
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DEVELOP_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DEVELOP_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${DEVELOP_POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${DEVELOP_POSTGRES_PORT}:${DEVELOP_POSTGRES_CONTAINER_PORT}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DEVELOP_POSTGRES_USER} -d ${DEVELOP_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  database-test:
+    container_name: personal-research-develop-database-test
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${TEST_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${TEST_POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${TEST_POSTGRES_PORT}:${TEST_POSTGRES_CONTAINER_PORT}"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
 
 volumes:
+  postgres_data:
+  postgres_test_data:
   agent-claude:
   claude-config:
   wui-modules:

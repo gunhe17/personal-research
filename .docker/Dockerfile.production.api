@@ -11,8 +11,6 @@ RUN \
     curl -fsSL "https://github.com/openai/codex/releases/latest/download/codex-$(uname -m)-unknown-linux-musl.tar.gz" | tar -xz -C /tmp && \
     mv /tmp/codex-$(uname -m)-unknown-linux-musl /usr/local/bin/codex
 
-RUN pip install --no-cache-dir cryptography
-
 RUN curl -fsSL https://claude.ai/install.sh | bash
 RUN curl -fsSL https://x.ai/cli/install.sh | bash
 ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
@@ -22,7 +20,11 @@ ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
 
 WORKDIR /app
 
-COPY personal-research/api/bin ./personal-research/api/bin
-COPY personal-research/api/usecase ./personal-research/api/usecase
+COPY pyproject.toml ./
 
-CMD ["python", "personal-research/api/bin/server.py"]
+RUN pip install --no-cache-dir ".[app]" && \
+    rm -rf personal_research.egg-info build
+
+COPY personal_research/api ./personal_research/api
+
+CMD ["python", "-m", "personal_research.api.bin.server"]

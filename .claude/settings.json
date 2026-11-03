@@ -1,3 +1,36 @@
 {
-  "permissions": {}
+  "permissions": {
+    "deny": [
+      "Read(**/.env.develop)",
+      "Read(**/.env.production)",
+      "Read(**/.env.test)",
+      "Read(**/.env.local)",
+      "Bash(cat *.env*)",
+      "Bash(head *.env*)",
+      "Bash(tail *.env*)",
+      "Bash(less *.env*)",
+      "Bash(more *.env*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_label_comments.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_code_rules.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_column_scope.py\""
+          }
+        ]
+      }
+    ]
+  }
 }

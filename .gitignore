@@ -2,5 +2,5 @@
 __pycache__/
 .env/.env.develop
 .env/.env.production
-personal-research/api/database/
-personal-research/api/data/
+personal_research/api/database/
+personal_research/api/data/

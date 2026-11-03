@@ -21,6 +21,6 @@ ENV PATH="/root/.local/bin:/root/.grok/bin:${PATH}" \
 
 WORKDIR /app
 
-COPY personal-research/agent ./personal-research/agent
+COPY personal_research/agent ./personal_research/agent
 
-CMD ["python", "personal-research/agent/bin/server.py"]
+CMD ["python", "personal_research/agent/bin/server.py"]

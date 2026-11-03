@@ -70,7 +70,7 @@ def search_collected(*, terms: list, limit: int = 8) -> list[dict]:
         raise ValueError("terms must be a list of strings")
     query = urllib.parse.urlencode({"q": " ".join(terms)})
     with urllib.request.urlopen(request(url=f"{API_URL}/api/search?{query}"), timeout=30) as response:
-        found = json.loads(response.read())["items"]
+        found = json.loads(response.read())["data"]["items"]
 
     return [
         {"path": f["path"], "language": f["language"], "hits": f["hits"], "excerpt": f["excerpt"]} for f in found[:max(1, min(int(limit), 8))]
@@ -83,7 +83,7 @@ def read_document(*, path: str, language: str = "eng", start: int = 1, lines: in
     query = urllib.parse.urlencode({"id": path, "language": language})
     try:
         with urllib.request.urlopen(request(url=f"{API_URL}/api/file?{query}"), timeout=30) as response:
-            found = json.loads(response.read())
+            found = json.loads(response.read())["data"]
     except urllib.error.HTTPError as error:
         if error.code == 404:
             raise ValueError(f"no {language} document at {path}") from error
@@ -104,7 +104,7 @@ def read_document(*, path: str, language: str = "eng", start: int = 1, lines: in
 
 def list_collected(*, folder: str = "", limit: int = 100) -> dict:
     with urllib.request.urlopen(request(url=f"{API_URL}/api/tree"), timeout=30) as response:
-        nodes = json.loads(response.read())["tree"]
+        nodes = json.loads(response.read())["data"]["tree"]
     wanted = folder.strip("/")
     for part in [p for p in wanted.split("/") if p]:
         found = next((n for n in nodes if n["type"] == "dir" and n["name"] == part), None)

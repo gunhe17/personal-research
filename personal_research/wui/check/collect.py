@@ -10,7 +10,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 URLS = ["https://collect-check-one.invalid/a.md", "https://collect-check-two.invalid/b.md"]
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1200, "height": 800})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     page.goto(BASE + "/")
     page.evaluate("localStorage.setItem('homeMode', JSON.stringify('collect'))")
     page.reload()
-    before = {j["id"] for j in page.evaluate("fetch('/api/collect').then(r => r.json())")["items"]}
+    before = {j["id"] for j in page.evaluate("fetch('/api/collect').then(r => r.json()).then(b => b.data)")["items"]}
     box = page.locator("textarea")
     for url in URLS:
         box.fill(url)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
         print("1 input cleared right away:", box.input_value() == "")
     page.wait_for_selector("text=Nothing was collected.", state="attached")
     page.wait_for_function("document.querySelectorAll('.md-chat').length >= 2 && [...document.querySelectorAll('.md-chat')].every(n => n.textContent.includes('Nothing was collected'))")
-    jobs = [j for j in page.evaluate("fetch('/api/collect').then(r => r.json())")["items"] if j["id"] not in before]
+    jobs = [j for j in page.evaluate("fetch('/api/collect').then(r => r.json()).then(b => b.data)")["items"] if j["id"] not in before]
     print("2 jobs finished:", sorted(j["state"] for j in jobs))
     page.screenshot(path=f"{OUT}/collect.png")
     page.goto(f"{BASE}/collected?agent={jobs[0]['conversation_id']}")

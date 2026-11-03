@@ -13,7 +13,7 @@ def rect(locator):
     return locator.evaluate("e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width } }")
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": WIDTH, "height": 844})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     page.evaluate("localStorage.clear(); localStorage.setItem('sidebarWidth', '480')")
     page.reload()
 
-    agents = page.evaluate("fetch('/api/agent/conversations').then(r => r.json())")["items"]
+    agents = page.evaluate("fetch('/api/agent/conversations').then(r => r.json()).then(b => b.data)")["items"]
     agent = agents[0]
     page.get_by_label("Toggle sidebar").click()
     page.wait_for_timeout(400)
@@ -79,8 +79,8 @@ with sync_playwright() as p:
     else:
         print("5 url bubble: no https:// conversation")
 
-    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(d => d.items.find(s => s.collected_count > 0).id)")
-    doc = page.evaluate(f"fetch('/api/spaces/{space}').then(r => r.json()).then(d => d.collected[0].id)")
+    space = page.evaluate("fetch('/api/spaces').then(r => r.json()).then(b => b.data).then(d => d.items.find(s => s.collected_count > 0).id)")
+    doc = page.evaluate(f"fetch('/api/spaces/{space}').then(r => r.json()).then(b => b.data).then(d => d.collected[0].id)")
     page.goto(f"{BASE}/collected?space={space}&doc={doc}")
     page.wait_for_selector(".prose-doc")
     page.wait_for_timeout(1500)

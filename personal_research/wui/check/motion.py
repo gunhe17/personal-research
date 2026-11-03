@@ -19,7 +19,7 @@ def leaves(page, selector, close):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1280, "height": 820})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -58,11 +58,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     print("7 toast gone:", page.locator("[role=status]", has_text="motion check").count() == 0)
 
-    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers={"Origin": BASE}).json()["id"]
+    created = page.request.post(f"{BASE}/api/agent/conversations", data={"question": ""}, headers={"Origin": BASE}).json()["data"]["id"]
     page.request.put(f"{BASE}/api/agent/conversations/{created}", data={"title": "motion row"}, headers={"Origin": BASE})
     page.goto(BASE + "/collected")
     page.wait_for_timeout(1200)
-    docs = [g for g in page.request.get(f"{BASE}/api/agent/conversations").json()["items"] if g["id"] != created][:1]
+    docs = [g for g in page.request.get(f"{BASE}/api/agent/conversations").json()["data"]["items"] if g["id"] != created][:1]
     page.evaluate("([a, b]) => { localStorage.setItem('workbench', JSON.stringify({ groups: [{ id: 'g1', item: { kind: 'agent', agent: a, title: 'A' } }, { id: 'g2', item: { kind: 'agent', agent: b, title: 'B' } }], focus: 0 })) }", [created, docs[0]["id"] if docs else created])
     page.reload()
     page.wait_for_timeout(1500)

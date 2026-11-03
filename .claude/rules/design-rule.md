@@ -1,6 +1,6 @@
 ---
 paths:
-  - "personal-research/wui/**"
+  - "personal_research/wui/**"
 ---
 
 # Apple — Style Reference

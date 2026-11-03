@@ -41,7 +41,7 @@ LESSON = {
 }
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -50,8 +50,8 @@ with sync_playwright() as p:
     sign_in(page, BASE)
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear()")
-    space = page.request.post(f"{BASE}/api/spaces", data={"title": "visual check", "purpose": "goal"}, headers={"Origin": BASE}).json()["id"]
-    material = page.request.post(f"{BASE}/api/spaces/{space}/materials", data={"kind": "lesson", "title": "그림 점검", "content": LESSON}, headers={"Origin": BASE}).json()
+    space = page.request.post(f"{BASE}/api/spaces", data={"title": "visual check", "purpose": "goal"}, headers={"Origin": BASE}).json()["data"]["id"]
+    material = page.request.post(f"{BASE}/api/spaces/{space}/materials", data={"kind": "lesson", "title": "그림 점검", "content": LESSON}, headers={"Origin": BASE}).json()["data"]
     try:
         page.goto(f"{BASE}/collected?material={material['id']}")
         page.wait_for_selector("figure.visual")

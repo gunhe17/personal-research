@@ -7,10 +7,10 @@ BASE = os.environ.get("WUI_URL", "http://localhost:3000")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 EMAIL, PASSWORD = os.environ.get("WUI_EMAIL", ""), os.environ.get("WUI_PASSWORD", "")
 if not EMAIL or not PASSWORD:
-    sys.exit("usage: WUI_EMAIL=<이메일> WUI_PASSWORD=<비밀번호> uv run --with playwright python check/auth.py <폴더>")
+    sys.exit("usage: WUI_EMAIL=<이메일> WUI_PASSWORD=<비밀번호> docker compose ... run --rm -v <폴더>:/shots check python check/auth.py /shots")
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1200, "height": 800})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.get_by_label("Email").fill(EMAIL)
     page.get_by_label("Password", exact=True).fill(PASSWORD + "-wrong")
     page.get_by_role("button", name="Log in").click()
-    page.wait_for_selector("text=이메일이나 비밀번호가 맞지 않습니다.")
+    page.wait_for_selector("text=이메일이나 비밀번호가 맞지 않습니다")
     print("2 wrong password rejected")
     page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_label("Password", exact=True).press("Enter")
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.wait_for_selector(f"text={EMAIL}")
     dialog.get_by_label("New password").fill("short")
     print("4 profile shows email, short password cannot be saved:", dialog.get_by_role("button", name="Change", exact=True).is_disabled())
-    role = page.evaluate("fetch('/api/auth/me').then(r => r.json())")["role"]
+    role = page.evaluate("fetch('/api/auth/me').then(r => r.json()).then(b => b.data)")["role"]
     print("5 users menu matches role:", dialog.get_by_role("button", name="Users", exact=True).count() == (1 if role == "admin" else 0))
     page.screenshot(path=f"{OUT}/auth.png")
     print("errors:", errors)

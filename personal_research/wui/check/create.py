@@ -9,7 +9,7 @@ BASE = os.environ.get("WUI_URL", "http://localhost:3000")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome", headless=os.environ.get("HEADED") is None)
+    browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -23,12 +23,12 @@ with sync_playwright() as p:
         page.get_by_label("Toggle sidebar").click()
         page.wait_for_timeout(500)
     nav = page.locator("nav").first
-    before = {s["id"] for s in page.request.get(f"{BASE}/api/spaces").json()["items"]}
+    before = {s["id"] for s in page.request.get(f"{BASE}/api/spaces").json()["data"]["items"]}
     created = None
     try:
         nav.locator("button[title='새 space']:not([aria-expanded])").click()
         page.wait_for_timeout(1500)
-        after = page.request.get(f"{BASE}/api/spaces").json()["items"]
+        after = page.request.get(f"{BASE}/api/spaces").json()["data"]["items"]
         created = next((s for s in after if s["id"] not in before), None)
         print("1 space created:", created is not None and created["title"] == "새 space")
         groups = page.evaluate("JSON.parse(localStorage.getItem('workbench')).groups")
