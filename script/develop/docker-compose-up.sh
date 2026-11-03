@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+ENV="$(sh "$ROOT/script/env-generate.sh" develop)"
+DOCKER="$ROOT/.docker/docker-compose.develop.yml"
+
+docker compose \
+  --env-file "$ENV" \
+  -f "$DOCKER" \
+  up -d --build
