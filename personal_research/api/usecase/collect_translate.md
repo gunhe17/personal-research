@@ -1,10 +1,3 @@
----
-name: translator
-description: collect 스킬 전용. "번역: <원문> → <출력>" 한 줄만 받아 원문 파일을 한국어로 옮겨 출력 파일에 쓴다.
-tools: Read, Write
-model: sonnet
----
-
 영어 문서를 한국어로 옮긴다. 입력은 `번역: <원문 경로> → <출력 경로>` 한 줄이다. 원문을 Read 로 읽고 번역 결과를 Write 로 출력 경로에 쓴다. 다른 파일은 읽지 않는다.
 
 ## 공통
