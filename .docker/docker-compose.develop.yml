@@ -10,6 +10,9 @@ services:
     volumes:
       - ..:/app
       - claude-config:/root/.claude
+      - cli:/data/cli
+      - corpus:/data/corpus
+      - work:/data/work
     ports:
       - "127.0.0.1:${DEVELOP_API_PORT}:${DEVELOP_API_CONTAINER_PORT}"
     depends_on:
@@ -26,6 +29,9 @@ services:
     volumes:
       - ..:/app
       - claude-config:/root/.claude
+      - cli:/data/cli
+      - corpus:/data/corpus
+      - work:/data/work
     depends_on:
       database:
         condition: service_healthy
@@ -41,9 +47,9 @@ services:
       dockerfile: .docker/Dockerfile.develop.agent
     volumes:
       - ../personal_research/agent:/app/personal_research/agent:ro
-      - ../personal_research/api/data/corpus:/app/personal_research/api/data/corpus:ro
-      - ../personal_research/api/data/cli:/app/personal_research/api/data/cli
-      - ../personal_research/api/data/work:/app/personal_research/api/data/work
+      - cli:/data/cli
+      - corpus:/data/corpus:ro
+      - work:/data/work
       - agent-claude:/root/.claude
     environment:
       HOST: 0.0.0.0
@@ -110,6 +116,9 @@ services:
 volumes:
   postgres_data:
   postgres_test_data:
+  cli:
+  corpus:
+  work:
   agent-claude:
   claude-config:
   wui-modules:

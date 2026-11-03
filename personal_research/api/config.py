@@ -541,17 +541,29 @@ class ResearchConfig(ABC):
     @abstractmethod
     def API_URL(self) -> str: ...
 
+    @property
+    @abstractmethod
+    def DATA_PATH(self) -> str: ...
+
 
 class DevelopResearchConfig(ResearchConfig):
     @property
     def API_URL(self) -> str:
         return os.environ.get("DEVELOP_API_URL") or f"http://api:{os.environ['DEVELOP_API_CONTAINER_PORT']}"
 
+    @property
+    def DATA_PATH(self) -> str:
+        return "/data"
+
 
 class ProductionResearchConfig(ResearchConfig):
     @property
     def API_URL(self) -> str:
         return os.environ.get("PRODUCTION_API_URL") or f"http://api:{os.environ['PRODUCTION_API_CONTAINER_PORT']}"
+
+    @property
+    def DATA_PATH(self) -> str:
+        return "/data"
 
 
 def get_research_config() -> ResearchConfig:

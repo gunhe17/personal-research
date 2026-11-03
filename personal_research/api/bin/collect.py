@@ -7,12 +7,17 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
+from personal_research.api.config import get_research_config
 from personal_research.api.core.exception import ApplicationError as CoreApplicationError
+from personal_research.api.domain.account.account_repository import AccountRepository
+from personal_research.api.domain.account.email import Email
 from personal_research.api.infrastructure.database.postgresql.client import db_client
 from personal_research.api.infrastructure.database.common.session import transactional_session
 from personal_research.api.infrastructure.source.github.client import github
 from personal_research.api.infrastructure.source.web.client import web
 from personal_research.api.infrastructure.source.x.client import x
+from personal_research.api.usecase import collect_create
+from personal_research.api.usecase import collect_get
 from personal_research.api.usecase import collected_backfill
 from personal_research.api.usecase import collected_check
 from personal_research.api.usecase import collected_collect
@@ -37,6 +42,8 @@ def main(*, argv: list[str]) -> int:
         if args.command == "selftest":
             asyncio.run(_selftest())
             return 0
+        if args.command == "job":
+            return asyncio.run(_job(args=args))
         return asyncio.run(_run(args=args))
 
     except CoreApplicationError as error:
@@ -68,6 +75,40 @@ async def _run(*, args) -> int:
             return 0
         print(await _route(session=session, args=args))
         return 0
+
+
+async def _job(*, args) -> int:
+    # create
+    async with transactional_session(db_client.SessionLocal) as session:
+        account = await AccountRepository.get_by_email(
+            session=session,
+            email=Email.from_str(args.email),
+        )
+        created = await collect_create.run(
+            session=session,
+            event_group_id=uuid4(),
+            input=collect_create.Input(input=args.input),
+            account_id=account.id,
+        )
+
+    # wait
+    while True:
+        await asyncio.sleep(3)
+        async with transactional_session(db_client.SessionLocal) as session:
+            found = await collect_get.run(
+                session=session,
+                event_group_id=uuid4(),
+                input=collect_get.Input(id=created.data["id"]),
+                account_id=account.id,
+            )
+        if found.data["state"] in ("done", "failed"):
+            break
+
+    # report
+    for event in found.data["events"]:
+        print(event.get("text") or event.get("error") or "", file=sys.stderr)
+    print(found.data["collected_id"] or "")
+    return 0 if found.data["state"] == "done" else 1
 
 
 async def _route(*, session, args) -> str:
@@ -154,6 +195,9 @@ def _parse(*, argv: list[str]):
     parser = argparse.ArgumentParser(prog="collect.py", description="외부 문서를 수집해 DB 에 넣고 번역을 관리한다.")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    command = commands.add_parser("job", help="화면의 collect 처럼 worker 가 원문, 이미지, 번역을 처리하는 작업을 만든다")
+    command.add_argument("input")
+    command.add_argument("--email", required=True)
     command = commands.add_parser("auto", help="입력 유형을 판별해 수집한다")
     command.add_argument("input")
     command = commands.add_parser("detect", help="입력 유형만 출력한다")
@@ -195,7 +239,7 @@ def _parse(*, argv: list[str]):
     command = commands.add_parser("images", help="이미 받은 문서가 가리키는 이미지를 받아 둔다")
     command.add_argument("reference", nargs="?", help="없으면 전부")
     command = commands.add_parser("export", help="DB 를 collected 파일 트리로 내보낸다")
-    command.add_argument("folder", nargs="?", default=str(Path(__file__).resolve().parents[1] / "data" / "collected"))
+    command.add_argument("folder", nargs="?", default=str(Path(get_research_config().DATA_PATH) / "collected"))
     commands.add_parser("check", help="원문, 번역, 메타의 정합을 검사한다")
     commands.add_parser("list", help="수집된 문서를 표준 출력에 나열한다")
     commands.add_parser("stamp", help="DB 의 문서 수, 판 수, 마지막 판 시각을 출력한다")

@@ -14,6 +14,7 @@ from typing import ClassVar
 import httpx
 
 from personal_research.api.config import get_agent_config
+from personal_research.api.config import get_research_config
 from personal_research.api.config import get_model_config
 from personal_research.api.infrastructure.agent.common.client import Agent
 from personal_research.api.infrastructure.agent.common.exception import ConnectError
@@ -30,10 +31,10 @@ class Cli(Agent):
     _hidden: ClassVar[re.Pattern] = re.compile(r"ENCRYPTION_KEY|PASSWORD|AGENT_TOKEN|_API_KEY$")
     _homes: ClassVar[dict[str, str]] = {"codex": "CODEX_HOME", "grok": "GROK_HOME"}
 
-    def __init__(self, *, url: str):
+    def __init__(self, *, url: str, data: str):
         self._url = url.rstrip("/")
         self._root = Path(__file__).resolve().parents[4]
-        self._data = self._root / "api" / "data"
+        self._data = Path(data)
 
     @property
     def remote(self) -> bool:
@@ -272,4 +273,7 @@ class Cli(Agent):
 # #
 # client
 
-agent = Cli(url=get_agent_config().AGENT_URL)
+agent = Cli(
+    url=get_agent_config().AGENT_URL,
+    data=get_research_config().DATA_PATH,
+)

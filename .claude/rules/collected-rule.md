@@ -52,11 +52,11 @@ dc run --rm api python -m personal_research.api.bin.collect <명령>
 dc run --rm api bash personal_research/api/bin/sync.sh
 ```
 
-컨테이너의 작업 폴더는 저장소 루트(`/app`)다. `dump` `load` `extract` `inject` 에 주는 파일은 저장소 안 상대 경로로 준다. git 이 무시하는 `personal_research/api/data/` 아래(예: `personal_research/api/data/work/collect/`)를 쓴다.
+런타임 데이터(모델 CLI 인증, 답변용 문서 사본, 번역 작업 파일)는 컨테이너의 `/data` 아래 Docker 볼륨(`cli` `corpus` `work`)에 있고 저장소에는 생기지 않는다. develop 과 production 이 같다. 화면 밖에서 문서를 받을 때는 `collect.py job <입력> --email <계정>` 이 화면의 collect 와 같은 worker 작업을 만든다.
 
 ## 파일로 내보내기
 
-DB 는 git 이 읽지 못하고 grep 도 되지 않는다. 그래서 `collect.py export` 가 `personal_research/api/data/collected/` 아래에 `eng/` `kor/` `meta/` 파일 트리를 풀어 준다. 그 폴더는 git 이 무시하는 일회용이다. 고쳐도 DB 로 돌아가지 않으므로 고치지 않고, 다 보고 나면 지운다.
+DB 는 git 이 읽지 못하고 grep 도 되지 않는다. 그래서 `collect.py export [폴더]` 가 `eng/` `kor/` `meta/` 파일 트리를 풀어 준다. 폴더를 주지 않으면 컨테이너 안 `/data/collected` 에 쓰는 일회용이다. 고쳐도 DB 로 돌아가지 않으므로 고치지 않고, 다 보고 나면 지운다.
 
 ## 요약을 두지 않는다
 

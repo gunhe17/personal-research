@@ -32,9 +32,9 @@ x-api: &api
   restart: unless-stopped
   environment: *environment
   volumes:
-    - cli:/app/personal_research/api/data/cli
-    - corpus:/app/personal_research/api/data/corpus
-    - work:/app/personal_research/api/data/work
+    - cli:/data/cli
+    - corpus:/data/corpus
+    - work:/data/work
     - claude-config:/root/.claude
   depends_on:
     database:
@@ -73,9 +73,9 @@ services:
       HOST: 0.0.0.0
       PORT: 8770
     volumes:
-      - cli:/app/personal_research/api/data/cli
-      - corpus:/app/personal_research/api/data/corpus:ro
-      - work:/app/personal_research/api/data/work
+      - cli:/data/cli
+      - corpus:/data/corpus:ro
+      - work:/data/work
       - agent-claude:/root/.claude
 
   wui:

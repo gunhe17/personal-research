@@ -176,7 +176,7 @@ async def _generate(
     )
     corpus = await _refresh(
         session=session,
-        corpus=Path(__file__).resolve().parents[1] / "data" / "corpus",
+        corpus=Path(get_research_config().DATA_PATH) / "corpus",
     )
     failures = []
     with agent.workspace(prefix="conversation-") as folder:

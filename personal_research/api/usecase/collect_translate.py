@@ -126,8 +126,9 @@ async def _korean(*, session, collected: Collected, account_id: UUID) -> str:
 
 
 def _rules() -> str:
-    rules = FilePath(__file__).resolve().parents[3] / ".claude" / "agents" / "translator.md"
-    if not rules.is_file():
-        return "영어 문서를 한국어로 옮긴다. 블록 구조를 원문과 그대로 맞춘다."
-
-    return rules.read_text(encoding="utf-8").split("---", 2)[-1].strip()
+    return (
+        FilePath(__file__)
+        .with_suffix(".md")
+        .read_text(encoding="utf-8")
+        .strip()
+    )
