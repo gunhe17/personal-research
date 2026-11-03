@@ -24,7 +24,7 @@
 | 프레임워크 | Next.js App Router, React, TypeScript strict |
 | 실행 | `next build` 의 `output: "standalone"` 을 `node server.js` 로 띄운다. compose 의 `wui` 서비스 |
 | 경로 | 화면은 `/`(홈), `/collected`(작업대) 둘. 식별자는 경로가 아니라 쿼리(`?id=` `?doc=`)로 받는다 |
-| API | Python `api` 서비스의 `/api/*` 를 그대로 쓴다. `next.config.ts` 의 rewrites 가 `/api/*` 를 `API_URL` 로 넘긴다. compose 안에서는 `http://api:8765`, 로컬 개발은 `http://127.0.0.1:8768`. Next 의 Route Handler, Server Action 을 쓰지 않는다 |
+| API | Python `api` 서비스의 `/api/*` 를 그대로 쓴다. `next.config.ts` 의 rewrites 가 `/api/*` 를 `API_URL` 로 넘긴다. compose 안에서는 `http://api:8765` 다. Next 의 Route Handler, Server Action 을 쓰지 않는다 |
 | 네트워크 | 브라우저는 wui 하나만 본다. wui 와 api 는 compose 기본 네트워크에서 서비스 이름으로 만난다 |
 | 스타일 | Tailwind v4. 토큰은 `app/globals.css` 의 `@theme` 한 곳 |
 | 의존성 | `next` `react` `react-dom` `marked` `katex` 뿐. 상태 관리, 데이터 패칭, UI 킷, 아이콘, 차트 라이브러리를 들이지 않는다 |
@@ -150,7 +150,7 @@ wui/
 
 - 화면 상태는 그 컴포넌트의 `useState` 에 둔다. 전역 Context 는 작업대(`WorkbenchProvider`) 하나뿐이다. 패널 사이의 일(근거 문서 열기 `open`, 인용 보내기 `sendQuote`, 지금 문서 `doc`, 포커스)은 모두 이 Context 를 거친다.
 - 기능 사이의 짧은 신호는 `lib/events.ts` 의 이름 있는 이벤트로 보낸다: `spaces`(space 목록이 바뀜), `settings`(제공사 설정이 바뀜), `zoom`(글자 크기가 바뀜), `agents`(홈 대화가 생기거나 바뀜), `auth`(어떤 요청이 401 을 받음. Shell 이 로그인 화면으로 바꾼다), `sidebar`(사이드바 항목을 골랐음. 덮개일 때 Shell 이 닫는다), `collected`(수집이 끝나 수집물 트리가 바뀜), `collect`(사이드바의 새 수집을 누름. 홈 입력창이 collect 모드로 바뀐다). 새 신호도 여기에 이름을 더한다.
-- `fetch` 는 `lib/api.ts` 에서만 부른다. 엔드포인트마다 함수 하나, 응답 타입을 함께 둔다. 실패하면 서버의 `error` 문장으로 `ApiError` 를 던지고, 화면이 그 문장을 보여 준다.
+- `fetch` 는 `lib/api.ts` 에서만 부른다. 엔드포인트마다 함수 하나, 응답 타입을 함께 둔다. 성공 응답은 `{data, event}` 이고 `data` 만 돌려준다. 실패하면 서버의 `message` 문장으로 `ApiError` 를 던지고, 화면이 그 문장을 보여 준다.
 - 브라우저 저장은 `lib/storage.ts` 의 `load` `save` 만 쓴다. 오래 남길 취향은 localStorage: `workbench` `sidebarWidth` `sidebarOpen` `spaceExpanded` `docZoom` `chatZoom` `docLang` `dlFmt` `homeMode` `lastDoc` `model` `space-draft:<그룹>` `pg:<key>`. 새로고침에만 이어지면 되는 화면 상태는 세 번째 인자 `true` 로 sessionStorage: `settingsOpen` `settingsTab` `settingsPage` `sidebarScroll` `chatScroll:<그룹>` `docScroll:<경로>`.
 - 문서와 대화 글자 크기는 `<html>` 의 CSS 변수 `--doc-zoom` `--chat-zoom` 으로 퍼뜨린다.
 
@@ -170,4 +170,4 @@ wui/
 - 바꾼 뒤에는 `npm run build` 가 경고 없이 끝나야 한다.
 - 화면 흐름은 `check/` 의 Playwright 스크립트로 눌러 본다. Playwright 는 develop compose 의 `check` 서비스(프로필 `check`) 안에서만 돈다: `WUI_EMAIL=<이메일> WUI_PASSWORD=<비밀번호> docker compose --env-file .env/.env.develop -f .docker/docker-compose.develop.yml run --rm -v <스크린샷 폴더>:/shots check python check/<이름>.py /shots`. develop 스택(api, worker, wui)이 떠 있어야 하고, 기본 주소는 compose 의 `wui`(`http://wui:3000`)다. 다른 주소는 `-e WUI_URL=<주소>`.
 - 새 화면 흐름을 만들면 그 흐름의 점검 스크립트도 하나 둔다.
-- 점검은 실제 DB 를 쓰는 api(8768)와 dev 서버(3000)를 건드리지 않고 따로 띄운 점검용 쌍에서 돌린다. DB 사본으로 `ENCRYPTION_KEY=<.env.develop 의 값> PORT=8797 DATABASE_PATH=<사본> python3 personal_research/api/bin/server.py`, 화면은 `NEXT_DIST_DIR=.next-check API_URL=http://127.0.0.1:8797 npx next dev -p 3010`, 스크립트는 `WUI_URL=http://localhost:3010`. 그래야 점검 중에도 실제 계정으로 로그인된다.
+- 점검은 점검용 계정으로 돌리고, 끝나면 그 계정과 점검 데이터를 지운다. 일부 점검(workbench, panes, persist, flows, motion)은 이미 있는 문서·번역본·모델 답변을 전제로 하므로 빈 DB 에서는 실패한다.
